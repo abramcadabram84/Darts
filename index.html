@@ -1,0 +1,2484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#09090b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Darts">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>Darts Scorer 🎯</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --lime: #a3e635;
+            --lime-dim: #65a30d;
+            --bg: #09090b;
+            --card: #18181b;
+            --card2: #27272a;
+            --border: #3f3f46;
+            --text: #fafafa;
+            --muted: #71717a;
+            --red: #ef4444;
+            --amber: #f59e0b;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            font-weight: 500;
+        }
+        .mono { font-family: 'Share Tech Mono', monospace; }
+        .screen { display: none; }
+        .screen.active { display: block; }
+        .app { max-width: 430px; margin: 0 auto; background: var(--bg); min-height: 100vh; position: relative; }
+
+        /* Score display */
+        .big-score {
+            font-size: 3.2rem;
+            line-height: 1;
+            font-weight: 700;
+            letter-spacing: -2px;
+            color: var(--lime);
+        }
+
+        /* Dart input boxes */
+        .dart-input {
+            background: var(--card);
+            border: 2px solid var(--border);
+            color: var(--text);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.5rem;
+            text-align: center;
+            width: 100%;
+            padding: 8px 4px;
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+        .dart-input:focus { border-color: var(--lime); }
+        .dart-input.has-value { border-color: var(--lime-dim); background: #1a2e05; }
+
+        /* Buttons */
+        .btn-primary {
+            background: var(--lime);
+            color: #000;
+            font-weight: 700;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            width: 100%;
+            letter-spacing: 1px;
+            transition: all 0.1s;
+            font-family: 'Rajdhani', sans-serif;
+        }
+        .btn-primary:active { transform: scale(0.97); background: #84cc16; }
+        .btn-secondary {
+            background: var(--card2);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            cursor: pointer;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.1s;
+        }
+        .btn-secondary:active { transform: scale(0.97); }
+        .btn-ghost {
+            background: transparent;
+            color: var(--lime);
+            border: none;
+            cursor: pointer;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+        .quick-btn {
+            background: var(--card2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 8px;
+            padding: 7px 4px;
+            cursor: pointer;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.82rem;
+            transition: all 0.1s;
+        }
+        .quick-btn:active { background: var(--lime); color: #000; transform: scale(0.95); }
+        .mult-btn.active-mult { background: var(--lime); color: #000; border-color: var(--lime); font-weight: 700; }
+
+        /* Cards */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+        }
+        .card-sm {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+        }
+
+        /* Player card - current thrower */
+        .current-player-banner {
+            background: linear-gradient(135deg, #1a2e05, #14532d);
+            border: 2px solid var(--lime);
+            border-radius: 20px;
+            padding: 24px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .current-player-banner::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at center, rgba(163,230,53,0.08) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        /* Checkout box */
+        .checkout-box {
+            background: linear-gradient(135deg, #1c1400, #292400);
+            border: 1px solid var(--amber);
+            border-radius: 12px;
+            padding: 14px 18px;
+        }
+        .checkout-box .checkout-route {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.1rem;
+            color: var(--amber);
+            letter-spacing: 2px;
+        }
+
+        /* Bust pill */
+        .bust-pill {
+            background: rgba(239,68,68,0.15);
+            border: 1px solid var(--red);
+            color: var(--red);
+            border-radius: 20px;
+            padding: 2px 10px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        /* Nav */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 430px;
+            background: var(--card);
+            border-top: 1px solid var(--border);
+            z-index: 100;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+        }
+        .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            padding: 10px 4px 14px;
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            cursor: pointer;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            transition: color 0.15s;
+        }
+        .nav-btn.active, .nav-btn:hover { color: var(--lime); }
+        .nav-btn span:first-child { font-size: 1.4rem; }
+
+        /* History items */
+        .history-item {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px 20px;
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+        .history-item:hover { border-color: var(--lime-dim); }
+
+        /* Analytics */
+        .stat-block {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        }
+        .stat-num {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--lime);
+            line-height: 1;
+            font-family: 'Share Tech Mono', monospace;
+        }
+        .stat-label {
+            font-size: 0.7rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 4px;
+        }
+
+        /* Progress bar */
+        .progress-bar-bg {
+            background: var(--card2);
+            border-radius: 4px;
+            height: 6px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--lime);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.85);
+            z-index: 200;
+            align-items: flex-end;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-sheet {
+            background: var(--card);
+            border-top: 1px solid var(--border);
+            border-radius: 20px 20px 0 0;
+            width: 100%;
+            max-width: 430px;
+            margin: 0 auto;
+            max-height: 85vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .modal-body { overflow-y: auto; flex: 1; }
+
+        /* Player summary mini cards */
+        .player-mini {
+            background: var(--card2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 7px 8px;
+            text-align: center;
+        }
+        .player-mini.active-player {
+            border-color: var(--lime);
+            background: #1a2e05;
+        }
+
+        /* Checkout badge */
+        .checkout-badge {
+            display: inline-block;
+            background: rgba(245,158,11,0.15);
+            border: 1px solid var(--amber);
+            color: var(--amber);
+            border-radius: 6px;
+            padding: 2px 8px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        /* Turn total preview */
+        .turn-preview {
+            background: var(--card2);
+            border-radius: 10px;
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Scrollable content area (above nav) */
+        .scrollable-content {
+            padding-bottom: 80px;
+        }
+
+        /* Header */
+        .app-header {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        /* Player selector checkbox */
+        .player-check-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--card2);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 18px;
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+        .player-check-item.selected { border-color: var(--lime); background: #1a2e05; }
+
+        input[type=checkbox] { accent-color: var(--lime); width: 18px; height: 18px; }
+        select {
+            background: var(--card2);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            width: 100%;
+            outline: none;
+        }
+
+        .section-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--muted);
+            margin-bottom: 10px;
+        }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        .fade-in { animation: fadeIn 0.25s ease; }
+        @keyframes popIn { 0% { transform: scale(0.85); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .pop-in { animation: popIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--card2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            z-index: 300;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            white-space: nowrap;
+        }
+        .toast.bust { border-color: var(--red); color: var(--red); }
+        .toast.win { border-color: var(--lime); color: var(--lime); }
+
+        /* Chart containers */
+        canvas { max-width: 100%; }
+
+        /* Tab switcher */
+        .tab-bar {
+            display: flex;
+            gap: 4px;
+            background: var(--card2);
+            border-radius: 10px;
+            padding: 4px;
+        }
+        .tab-item {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 600;
+            font-size: 0.85rem;
+            padding: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .tab-item.active { background: var(--card); color: var(--text); }
+
+        .divider { height: 1px; background: var(--border); margin: 16px 0; }
+    </style>
+</head>
+<body>
+<div class="app">
+    <!-- HEADER -->
+    <header class="app-header">
+        <div class="flex items-center gap-3">
+            <span style="font-size:1.8rem">🎯</span>
+            <div>
+                <div style="font-size:1.3rem;font-weight:700;letter-spacing:2px;line-height:1">DARTS</div>
+                <div style="font-size:0.6rem;color:var(--lime);letter-spacing:3px">SCOREKEEPER</div>
+            </div>
+        </div>
+        <div id="header-badge" class="mono" style="font-size:0.75rem;color:var(--muted)"></div>
+    </header>
+
+    <!-- HOME SCREEN -->
+    <div id="home-screen" class="screen active scrollable-content p-5">
+        <div style="background:linear-gradient(135deg,#1a2e05,#0d1a02);border:1px solid var(--lime);border-radius:20px;padding:28px;text-align:center;margin-bottom:24px">
+            <div style="font-size:3.5rem;margin-bottom:8px">🎯</div>
+            <div style="font-size:1.8rem;font-weight:700;letter-spacing:1px">Ready to throw?</div>
+            <div style="color:var(--muted);font-size:0.85rem;margin-top:4px">501 • 301 • Multiplayer • Analytics</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mb-4">
+            <button onclick="startNewGameSetup()" class="btn-primary" style="font-size:1.2rem;padding:20px;letter-spacing:2px">NEW GAME</button>
+            <button onclick="showScreen('profiles-screen')" class="btn-secondary" style="font-size:1.1rem;padding:20px">PROFILES</button>
+        </div>
+
+        <div id="active-game-banner" onclick="resumeGame()" 
+             style="display:none;background:linear-gradient(135deg,var(--lime),#65a30d);color:#000;border-radius:16px;padding:18px 22px;cursor:pointer;margin-bottom:16px">
+            <div style="font-size:0.65rem;letter-spacing:2px;font-weight:700;opacity:0.7">RESUME ACTIVE GAME</div>
+            <div id="active-players" style="font-size:1.2rem;font-weight:700;margin-top:4px"></div>
+        </div>
+
+        <button onclick="showScreen('history-screen')" class="btn-secondary" style="width:100%;margin-bottom:12px">
+            📜 &nbsp;GAME HISTORY &amp; EXPORT
+        </button>
+        <button onclick="showScreen('analytics-screen');renderAnalytics()" class="btn-secondary" style="width:100%;margin-bottom:12px">
+            📊 &nbsp;ANALYTICS
+        </button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:0">
+            <button onclick="exportJSON()" class="btn-secondary" style="font-size:0.85rem;padding:12px">
+                💾 &nbsp;BACKUP
+            </button>
+            <button onclick="document.getElementById('json-import').click()" class="btn-secondary" style="font-size:0.85rem;padding:12px">
+                📂 &nbsp;RESTORE
+            </button>
+        </div>
+        <input type="file" id="json-import" accept=".json" style="display:none" onchange="importJSON(event)">
+        <button onclick="clearAllData()" class="btn-secondary" style="width:100%;border-color:#3f1a1a;color:var(--red);font-size:0.9rem;margin-top:8px">
+            🗑 &nbsp;CLEAR ALL DATA
+        </button>
+    </div>
+
+    <!-- GAME SETUP SCREEN -->
+    <div id="game-setup-screen" class="screen scrollable-content p-5">
+        <div class="flex justify-between items-center mb-5">
+            <button class="btn-ghost" onclick="showScreen('home-screen')">← BACK</button>
+            <div style="font-size:1.1rem;font-weight:700;letter-spacing:1px">NEW GAME</div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+            <div>
+                <p class="section-title">Starting Score</p>
+                <select id="starting-score">
+                    <option value="501">501</option>
+                    <option value="301">301</option>
+                    <option value="701">701</option>
+                    <option value="101">101 (Quick)</option>
+                </select>
+            </div>
+            <div>
+                <p class="section-title">Legs (first to)</p>
+                <select id="legs-count">
+                    <option value="1">1 leg</option>
+                    <option value="3">Best of 3</option>
+                    <option value="5">Best of 5</option>
+                    <option value="7">Best of 7</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="card-sm mb-4 flex items-center gap-3">
+            <input type="checkbox" id="double-out" checked>
+            <label for="double-out" style="font-size:1rem;cursor:pointer">Double Out (standard rules)</label>
+        </div>
+
+        <p class="section-title">Select Players</p>
+        <div id="player-select-list" class="space-y-2 mb-4" style="max-height:260px;overflow-y:auto"></div>
+
+        <div id="player-order-section" style="display:none;margin-bottom:16px">
+            <p class="section-title">Throwing Order <span style="color:var(--muted);font-weight:400">(drag to reorder)</span></p>
+            <div id="player-order-list" class="space-y-2"></div>
+        </div>
+
+        <button onclick="startGame()" class="btn-primary" style="font-size:1.2rem;letter-spacing:2px">START GAME →</button>
+    </div>
+
+    <!-- GAME SCREEN — fixed height, no scroll -->
+    <div id="game-screen" class="screen" style="display:none;flex-direction:column;height:calc(100vh - 108px);padding:8px 10px;gap:6px;overflow:hidden">
+
+        <!-- Row 1: current player + score -->
+        <div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#1a2e05,#14532d);border:1px solid var(--lime);border-radius:12px;padding:8px 14px;flex-shrink:0">
+            <div>
+                <div style="font-size:0.55rem;letter-spacing:2px;color:var(--lime);opacity:0.8">THROWING</div>
+                <div id="current-player-name" style="font-size:1.2rem;font-weight:700;line-height:1.1">PLAYER</div>
+                <div id="turns-played" style="font-size:0.6rem;color:var(--muted)">TURN 1</div>
+            </div>
+            <div style="text-align:right">
+                <div id="current-remaining" style="font-size:2.8rem;font-weight:700;letter-spacing:-2px;color:var(--lime);font-family:'Share Tech Mono',monospace;line-height:1">501</div>
+                <div id="legs-indicator" style="font-size:0.6rem;color:var(--muted);letter-spacing:1px"></div>
+            </div>
+        </div>
+
+        <!-- Row 2: checkout (hidden until in range) -->
+        <div id="checkout-area" style="display:none;background:linear-gradient(135deg,#1c1400,#292400);border:1px solid var(--amber);border-radius:10px;padding:6px 12px;flex-shrink:0">
+            <span style="font-size:0.55rem;letter-spacing:2px;color:var(--amber)">💡 CHECKOUT &nbsp;</span>
+            <span id="checkout-route" style="font-family:'Share Tech Mono',monospace;font-size:0.9rem;color:var(--amber)">—</span>
+        </div>
+
+        <!-- Row 3: all players summary — single row, scrolls horizontally if many players -->
+        <div id="all-players-summary" style="display:flex;gap:6px;flex-shrink:0;overflow-x:auto"></div>
+
+        <!-- Row 4: dart score boxes + turn total -->
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px 10px;flex-shrink:0">
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.4fr;gap:6px;align-items:end">
+                <div>
+                    <div style="font-size:0.55rem;color:var(--muted);text-align:center;letter-spacing:1px;margin-bottom:3px">D1</div>
+                    <input id="dart1" type="number" min="0" max="60" class="dart-input" oninput="onDartInput(this,'dart1')">
+                </div>
+                <div>
+                    <div style="font-size:0.55rem;color:var(--muted);text-align:center;letter-spacing:1px;margin-bottom:3px">D2</div>
+                    <input id="dart2" type="number" min="0" max="60" class="dart-input" oninput="onDartInput(this,'dart2')">
+                </div>
+                <div>
+                    <div style="font-size:0.55rem;color:var(--muted);text-align:center;letter-spacing:1px;margin-bottom:3px">D3</div>
+                    <input id="dart3" type="number" min="0" max="60" class="dart-input" oninput="onDartInput(this,'dart3')">
+                </div>
+                <div style="text-align:center">
+                    <div style="font-size:0.55rem;color:var(--muted);letter-spacing:1px;margin-bottom:3px">TOTAL → LEFT</div>
+                    <div style="background:var(--card2);border-radius:8px;padding:6px 4px;line-height:1.1">
+                        <span id="turn-total-display" style="font-family:'Share Tech Mono',monospace;font-size:1.1rem;color:var(--lime)">—</span>
+                        <span id="will-remain" style="font-size:0.75rem;color:var(--muted);display:block;margin-top:1px">→ —</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 5: S/D/T + MISS -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:5px;flex-shrink:0">
+            <button id="mult-S" onclick="setMult('S')" class="quick-btn mult-btn active-mult" style="font-size:1rem;font-weight:700;padding:9px 4px">S</button>
+            <button id="mult-D" onclick="setMult('D')" class="quick-btn mult-btn" style="font-size:1rem;font-weight:700;padding:9px 4px">D</button>
+            <button id="mult-T" onclick="setMult('T')" class="quick-btn mult-btn" style="font-size:1rem;font-weight:700;padding:9px 4px">T</button>
+            <button onclick="quickAdd(0)" class="quick-btn" style="color:var(--muted);padding:9px 4px">MISS</button>
+        </div>
+
+        <!-- Row 6: number grid 1-20 in 4 rows of 5 -->
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;flex-shrink:0">
+            <button onclick="addScored(1)"  class="quick-btn">1</button>
+            <button onclick="addScored(2)"  class="quick-btn">2</button>
+            <button onclick="addScored(3)"  class="quick-btn">3</button>
+            <button onclick="addScored(4)"  class="quick-btn">4</button>
+            <button onclick="addScored(5)"  class="quick-btn">5</button>
+            <button onclick="addScored(6)"  class="quick-btn">6</button>
+            <button onclick="addScored(7)"  class="quick-btn">7</button>
+            <button onclick="addScored(8)"  class="quick-btn">8</button>
+            <button onclick="addScored(9)"  class="quick-btn">9</button>
+            <button onclick="addScored(10)" class="quick-btn">10</button>
+            <button onclick="addScored(11)" class="quick-btn">11</button>
+            <button onclick="addScored(12)" class="quick-btn">12</button>
+            <button onclick="addScored(13)" class="quick-btn">13</button>
+            <button onclick="addScored(14)" class="quick-btn">14</button>
+            <button onclick="addScored(15)" class="quick-btn">15</button>
+            <button onclick="addScored(16)" class="quick-btn">16</button>
+            <button onclick="addScored(17)" class="quick-btn">17</button>
+            <button onclick="addScored(18)" class="quick-btn">18</button>
+            <button onclick="addScored(19)" class="quick-btn">19</button>
+            <button onclick="addScored(20)" class="quick-btn" style="font-weight:700;border-color:var(--lime-dim)">20</button>
+        </div>
+
+        <!-- Row 7: Bull + submit/undo on same row -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 2fr 0.7fr;gap:5px;flex-shrink:0">
+            <button onclick="quickAdd(25)" class="quick-btn" style="color:var(--amber)">25</button>
+            <button onclick="quickAdd(50)" class="quick-btn" style="color:var(--amber)">Bull</button>
+            <button onclick="submitTurn()" class="btn-primary" style="font-size:0.95rem;letter-spacing:1px;padding:10px">SUBMIT</button>
+            <button onclick="undoLastTurn()" class="btn-secondary" style="font-size:1.1rem;padding:10px">↩</button>
+        </div>
+
+        <!-- Row 8: game log link -->
+        <button onclick="showGameLogModal()" class="btn-ghost" style="padding:4px;font-size:0.7rem;letter-spacing:1px;flex-shrink:0">VIEW GAME LOG ↓</button>
+    </div>
+
+    <!-- PROFILES SCREEN -->
+    <div id="profiles-screen" class="screen scrollable-content p-5">
+        <div class="flex justify-between items-center mb-5">
+            <div style="font-size:1.3rem;font-weight:700;letter-spacing:1px">PROFILES</div>
+            <button class="btn-ghost" onclick="showScreen('home-screen')">← HOME</button>
+        </div>
+
+        <div class="flex gap-2 mb-5">
+            <input id="new-player-name" class="dart-input" style="font-size:1.1rem;padding:12px 14px;border-radius:10px;flex:1;text-align:left" placeholder="Player name" maxlength="20">
+            <button onclick="addNewPlayer()" class="btn-primary" style="width:auto;padding:12px 20px">ADD</button>
+        </div>
+
+        <div id="profiles-list" class="space-y-2"></div>
+    </div>
+
+    <!-- HISTORY SCREEN -->
+    <div id="history-screen" class="screen scrollable-content p-5">
+        <div class="flex justify-between items-center mb-4">
+            <div style="font-size:1.3rem;font-weight:700;letter-spacing:1px">HISTORY</div>
+            <button onclick="exportAllToCSV()" class="btn-secondary" style="padding:8px 14px;font-size:0.8rem">Export CSV</button>
+        </div>
+        <input id="history-search" class="dart-input" style="font-size:0.95rem;padding:10px 14px;text-align:left;border-radius:10px;margin-bottom:12px"
+            placeholder="🔍  Search by player name..." oninput="renderHistoryList()">
+        <div id="history-list" class="space-y-3"></div>
+    </div>
+
+    <!-- ANALYTICS SCREEN -->
+    <div id="analytics-screen" class="screen scrollable-content p-5">
+        <div class="flex justify-between items-center mb-5">
+            <div style="font-size:1.3rem;font-weight:700;letter-spacing:1px">ANALYTICS</div>
+            <button class="btn-ghost" onclick="showScreen('home-screen')">← HOME</button>
+        </div>
+
+        <div id="analytics-no-data" style="display:none;text-align:center;padding:60px 20px;color:var(--muted)">
+            <div style="font-size:3rem;margin-bottom:12px">📊</div>
+            <div style="font-size:1.1rem">No completed games yet.</div>
+            <div style="font-size:0.85rem;margin-top:6px">Play some games to see your stats!</div>
+        </div>
+
+        <div id="analytics-content">
+            <!-- Player toggle buttons -->
+            <div class="mb-4">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                    <p class="section-title" style="margin:0">SELECT PLAYERS</p>
+                    <button onclick="analyticsSelectAll()" class="btn-ghost" style="font-size:0.7rem;border:1px solid var(--border);border-radius:6px;padding:3px 10px">ALL</button>
+                </div>
+                <div id="analytics-toggles" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+            </div>
+
+            <!-- Stats grid — fills based on selection -->
+            <div id="analytics-overview" class="grid grid-cols-2 gap-3 mb-5"></div>
+
+            <!-- Score progression chart -->
+            <div class="card mb-5">
+                <p class="section-title" id="chart-title">SCORE PROGRESSION</p>
+                <canvas id="score-chart" height="180"></canvas>
+            </div>
+
+            <!-- Per-player bars -->
+            <div id="analytics-player-bars" class="mb-5"></div>
+
+            <!-- Best turns -->
+            <div class="card mb-5">
+                <p class="section-title">BEST TURNS</p>
+                <div id="best-turns-list"></div>
+            </div>
+
+            <!-- Bust rate -->
+            <div class="card mb-5">
+                <p class="section-title">BUST RATE</p>
+                <div id="bust-rate-list" class="space-y-3"></div>
+            </div>
+
+            <!-- Heatmap -->
+            <div class="card mb-5" id="heatmap-card">
+                <p class="section-title">DARTBOARD HEATMAP</p>
+                <!-- Player tabs -->
+                <div id="heatmap-player-tabs" class="tab-bar mb-3" style="flex-wrap:wrap;gap:4px"></div>
+                <!-- Filter dropdowns -->
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+                    <div>
+                        <div style="font-size:0.6rem;color:var(--muted);letter-spacing:1px;margin-bottom:4px">SHOW</div>
+                        <select id="heatmap-filter" onchange="applyHeatmapFilter()" style="font-size:0.85rem;padding:8px 10px">
+                            <option value="all">All Darts</option>
+                            <option value="S">Singles Only</option>
+                            <option value="D">Doubles Only</option>
+                            <option value="T">Trebles Only</option>
+                            <option value="bull">Bull / 25 Only</option>
+                        </select>
+                    </div>
+                    <div>
+                        <div style="font-size:0.6rem;color:var(--muted);letter-spacing:1px;margin-bottom:4px">CONTEXT</div>
+                        <select id="heatmap-context" onchange="applyHeatmapFilter()" style="font-size:0.85rem;padding:8px 10px">
+                            <option value="all">All Turns</option>
+                            <option value="checkout">Checkout Attempts</option>
+                            <option value="bust">Busted Turns</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="display:flex;justify-content:center">
+                    <canvas id="heatmap-canvas" width="320" height="320"></canvas>
+                </div>
+                <div style="display:flex;justify-content:center;gap:16px;margin-top:10px;font-size:0.7rem;color:var(--muted)">
+                    <span>⬛ Never</span>
+                    <span style="color:#a3e635">▪ Low</span>
+                    <span style="color:#f59e0b">▪ Mid</span>
+                    <span style="color:#ef4444">▪ Hot</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav">
+        <button class="nav-btn active" id="nav-home" onclick="showScreen('home-screen');setNav('nav-home')">
+            <span>🏠</span><span>Home</span>
+        </button>
+        <button class="nav-btn" id="nav-profiles" onclick="showScreen('profiles-screen');setNav('nav-profiles')">
+            <span>👤</span><span>Players</span>
+        </button>
+        <button class="nav-btn" id="nav-play" onclick="if(activeGame) resumeGame(); else showScreen('game-setup-screen');setNav('nav-play')">
+            <span>🎯</span><span>Play</span>
+        </button>
+        <button class="nav-btn" id="nav-history" onclick="showScreen('history-screen');setNav('nav-history')">
+            <span>📜</span><span>History</span>
+        </button>
+        <button class="nav-btn" id="nav-analytics" onclick="showScreen('analytics-screen');renderAnalytics();setNav('nav-analytics')">
+            <span>📊</span><span>Stats</span>
+        </button>
+    </nav>
+</div>
+
+<!-- GAME LOG MODAL -->
+<div id="game-log-modal" class="modal-overlay" onclick="if(event.target===this)hideGameLogModal()">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div style="padding:18px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+            <div style="font-size:1.1rem;font-weight:700">GAME LOG</div>
+            <button class="btn-ghost" onclick="hideGameLogModal()">CLOSE</button>
+        </div>
+        <div id="modal-log-content" class="modal-body p-5 mono" style="font-size:0.8rem"></div>
+        <div style="padding:16px 20px;border-top:1px solid var(--border)">
+            <button onclick="exportCurrentGameCSV();hideGameLogModal()" class="btn-primary">EXPORT THIS GAME → CSV</button>
+        </div>
+    </div>
+</div>
+
+<!-- GAME OVER MODAL -->
+<div id="gameover-modal" class="modal-overlay" onclick="if(event.target===this){hideGameOverModal()}">
+    <div class="modal-sheet" onclick="event.stopPropagation()" style="padding:28px 24px;text-align:center">
+        <div style="font-size:3rem;margin-bottom:8px">🏆</div>
+        <div id="gameover-winner" style="font-size:2rem;font-weight:700;color:var(--lime);margin-bottom:4px"></div>
+        <div id="gameover-subtitle" style="font-size:0.85rem;color:var(--muted);margin-bottom:20px"></div>
+        <div id="gameover-stats" style="margin-bottom:24px"></div>
+        <button onclick="quickRematch()" class="btn-primary" style="margin-bottom:10px;font-size:1.1rem;letter-spacing:1px">⚡ QUICK REMATCH</button>
+        <button onclick="hideGameOverModal();showScreen('home-screen')" class="btn-secondary" style="width:100%">HOME</button>
+    </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast" style="opacity:0"></div>
+
+<script>
+// =====================
+// HAPTICS
+// =====================
+function haptic(type) {
+    if (!navigator.vibrate) return;
+    if (type === 'light') navigator.vibrate(10);
+    else if (type === 'medium') navigator.vibrate(30);
+    else if (type === 'bust') navigator.vibrate([40,30,40]);
+    else if (type === 'win') navigator.vibrate([50,30,50,30,100]);
+}
+
+// =====================
+// SOUNDS
+// =====================
+const AC = window.AudioContext || window.webkitAudioContext;
+let _ac = null;
+function getAC() { if (!_ac) _ac = new AC(); return _ac; }
+
+function playTone(freq, type, duration, vol=0.3, delay=0) {
+    try {
+        const ac = getAC();
+        const o = ac.createOscillator();
+        const g = ac.createGain();
+        o.connect(g); g.connect(ac.destination);
+        o.type = type; o.frequency.value = freq;
+        const t = ac.currentTime + delay;
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + duration);
+        o.start(t); o.stop(t + duration);
+    } catch(e) {}
+}
+
+function soundDart() {
+    // Short thud — dart hitting board
+    playTone(180, 'sine', 0.08, 0.25);
+    playTone(90,  'sine', 0.12, 0.15, 0.04);
+}
+
+function soundBust() {
+    // Descending sad tones
+    playTone(330, 'sawtooth', 0.15, 0.2);
+    playTone(220, 'sawtooth', 0.15, 0.2, 0.18);
+    playTone(165, 'sawtooth', 0.15, 0.25, 0.36);
+}
+
+function soundSubmit() {
+    // Satisfying click-confirm
+    playTone(440, 'sine', 0.06, 0.2);
+    playTone(550, 'sine', 0.08, 0.15, 0.07);
+}
+
+function soundWin() {
+    // Fanfare — ascending arpeggio
+    [523,659,784,1047].forEach((f, i) => {
+        playTone(f, 'sine', 0.3, 0.35, i * 0.12);
+    });
+    playTone(1047, 'sine', 0.6, 0.4, 0.55);
+}
+
+function soundCheckout() {
+    // Alert ping — you're in checkout range
+    playTone(880, 'sine', 0.12, 0.2);
+    playTone(1100,'sine', 0.1,  0.15, 0.14);
+}
+
+// =====================
+// CHECKOUT ROUTES (170 → 2)
+// =====================
+const CHECKOUTS = {
+    170: "T20 T20 Bull",
+    167: "T20 T19 Bull",
+    164: "T20 T18 Bull",
+    161: "T20 T17 Bull",
+    160: "T20 T20 D20",
+    158: "T20 T20 D19",
+    157: "T20 T19 D20",
+    156: "T20 T20 D18",
+    155: "T20 T19 D19",
+    154: "T20 T18 D20",
+    153: "T20 T19 D18",
+    152: "T20 T20 D16",
+    151: "T20 T17 D20",
+    150: "T20 T18 D18",
+    149: "T20 T19 D16",
+    148: "T20 T20 D14",
+    147: "T20 T17 D18",
+    146: "T20 T18 D16",
+    145: "T20 T15 D20",
+    144: "T20 T20 D12",
+    143: "T20 T17 D16",
+    142: "T20 T14 D20",
+    141: "T20 T19 D12",
+    140: "T20 T20 D10",
+    139: "T20 T13 D20",
+    138: "T20 T18 D12",
+    137: "T20 T19 D10",
+    136: "T20 T20 D8",
+    135: "T20 T17 D12",
+    134: "T20 T14 D16",
+    133: "T20 T19 D8",
+    132: "T20 T16 D12",
+    131: "T20 T13 D16",
+    130: "T20 T18 D8",
+    129: "T19 T16 D12",
+    128: "T18 T14 D16",
+    127: "T20 T17 D8",
+    126: "T19 T19 D6",
+    125: "T20 T15 D10",
+    124: "T20 T16 D8",
+    123: "T19 T16 D9",
+    122: "T18 T18 D7",
+    121: "T20 T11 D14",
+    120: "T20 S20 D20",
+    119: "T19 T12 D13",
+    118: "T20 S18 D20",
+    117: "T20 S17 D20",
+    116: "T20 S16 D20",
+    115: "T20 S15 D20",
+    114: "T20 S14 D20",
+    113: "T20 S13 D20",
+    112: "T20 S12 D20",
+    111: "T20 S11 D20",
+    110: "T20 S10 D20",
+    109: "T20 S9 D20",
+    108: "T20 S8 D20",
+    107: "T19 S10 D20",
+    106: "T20 S6 D20",
+    105: "T20 S5 D20",
+    104: "T20 S4 D20",
+    103: "T20 S3 D20",
+    102: "T20 S2 D20",
+    101: "T17 D25",
+    100: "T20 D20",
+    99: "T19 D21",
+    98: "T20 D19",
+    97: "T19 D20",
+    96: "T20 D18",
+    95: "T19 D19",
+    94: "T18 D20",
+    93: "T19 D18",
+    92: "T20 D16",
+    91: "T17 D20",
+    90: "T18 D18",
+    89: "T19 D16",
+    88: "T20 D14",
+    87: "T17 D18",
+    86: "T18 D16",
+    85: "T15 D20",
+    84: "T20 D12",
+    83: "T17 D16",
+    82: "T14 D20",
+    81: "T19 D12",
+    80: "T20 D10",
+    79: "T13 D20",
+    78: "T18 D12",
+    77: "T19 D10",
+    76: "T20 D8",
+    75: "T17 D12",
+    74: "T14 D16",
+    73: "T19 D8",
+    72: "T16 D12",
+    71: "T13 D16",
+    70: "T18 D8",
+    69: "T19 D6",
+    68: "T20 D4",
+    67: "T17 D8",
+    66: "T10 D18",
+    65: "T19 D4",
+    64: "T16 D8",
+    63: "T17 D6",
+    62: "T10 D16",
+    61: "T15 D8",
+    60: "S20 D20",
+    59: "S19 D20",
+    58: "S18 D20",
+    57: "S17 D20",
+    56: "T16 D4",
+    55: "S15 D20",
+    54: "S14 D20",
+    53: "S13 D20",
+    52: "S12 D20",
+    51: "S11 D20",
+    50: "S10 D20",
+    49: "S9 D20",
+    48: "S8 D20",
+    47: "S7 D20",
+    46: "S6 D20",
+    45: "S5 D20",
+    44: "S4 D20",
+    43: "S3 D20",
+    42: "S10 D16",
+    41: "S9 D16",
+    40: "D20",
+    39: "S7 D16",
+    38: "D19",
+    37: "S5 D16",
+    36: "D18",
+    35: "S3 D16",
+    34: "D17",
+    33: "S1 D16",
+    32: "D16",
+    31: "S7 D12",
+    30: "D15",
+    29: "S13 D8",
+    28: "D14",
+    27: "S3 D12",
+    26: "D13",
+    25: "S9 D8",
+    24: "D12",
+    23: "S7 D8",
+    22: "D11",
+    21: "S5 D8",
+    20: "D10",
+    19: "S3 D8",
+    18: "D9",
+    17: "S1 D8",
+    16: "D8",
+    15: "S7 D4",
+    14: "D7",
+    13: "S5 D4",
+    12: "D6",
+    11: "S3 D4",
+    10: "D5",
+    9: "S1 D4",
+    8: "D4",
+    7: "S3 D2",
+    6: "D3",
+    5: "S1 D2",
+    4: "D2",
+    3: "S1 D1",
+    2: "D1"
+};
+
+function getCheckout(rem) {
+    if (rem <= 170 && rem >= 2 && rem !== 169 && rem !== 168 && rem !== 166 && rem !== 165 && rem !== 163 && rem !== 162 && rem !== 159) {
+        return CHECKOUTS[rem] || null;
+    }
+    return null;
+}
+
+// =====================
+// STATE
+// =====================
+let profiles = [];
+let games = [];
+let activeGame = null;
+let scoreChart = null;
+
+// =====================
+// INDEXEDDB STORAGE
+// =====================
+let db = null;
+const DB_NAME = 'DartsApp';
+const DB_VERSION = 1;
+
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = e => {
+            const d = e.target.result;
+            if (!d.objectStoreNames.contains('store')) {
+                d.createObjectStore('store');
+            }
+        };
+        req.onsuccess = e => { db = e.target.result; resolve(db); };
+        req.onerror = () => reject(req.error);
+    });
+}
+
+function dbGet(key) {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('store', 'readonly');
+        const req = tx.objectStore('store').get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+function dbSet(key, value) {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('store', 'readwrite');
+        const req = tx.objectStore('store').put(value, key);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+    });
+}
+
+function dbDelete(key) {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('store', 'readwrite');
+        const req = tx.objectStore('store').delete(key);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function loadData() {
+    try {
+        profiles = (await dbGet('profiles')) || [];
+        games    = (await dbGet('games'))    || [];
+        activeGame = (await dbGet('activeGame')) || null;
+    } catch(e) {
+        console.warn('DB load error, falling back', e);
+        profiles = []; games = []; activeGame = null;
+    }
+    renderProfilesList();
+    renderHistoryList();
+    updateActiveGameBanner();
+}
+
+async function saveProfiles()   { await dbSet('profiles', profiles); }
+async function saveGames()      { await dbSet('games', games); }
+async function saveActiveGame() {
+    if (activeGame) await dbSet('activeGame', activeGame);
+    else await dbDelete('activeGame');
+}
+
+// =====================
+// UI HELPERS
+// =====================
+function setNav(id) {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+function showScreen(screenId) {
+    document.querySelectorAll('.screen').forEach(s => {
+        s.classList.remove('active');
+        s.style.display = 'none';
+    });
+    const el = document.getElementById(screenId);
+    el.classList.add('active');
+    el.style.display = screenId === 'game-screen' ? 'flex' : 'block';
+    const navMap = {
+        'home-screen':'nav-home','profiles-screen':'nav-profiles',
+        'game-screen':'nav-play','history-screen':'nav-history',
+        'analytics-screen':'nav-analytics','game-setup-screen':'nav-play'
+    };
+    if (navMap[screenId]) setNav(navMap[screenId]);
+    if (screenId === 'game-screen' && activeGame) renderGameScreen();
+    if (screenId === 'profiles-screen') renderProfilesList();
+    if (screenId === 'history-screen') renderHistoryList();
+}
+
+function showToast(msg, type='', duration=2000) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast ' + type;
+    t.style.opacity = '1';
+    setTimeout(() => { t.style.opacity = '0'; }, duration);
+}
+
+// =====================
+// PROFILES
+// =====================
+function renderProfilesList() {
+    const c = document.getElementById('profiles-list');
+    c.innerHTML = '';
+    if (!profiles.length) {
+        c.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted)">No players yet.<br>Add some above!</div>`;
+        return;
+    }
+    profiles.forEach((p, i) => {
+        const d = document.createElement('div');
+        d.className = 'player-check-item';
+        d.style.cursor = 'default';
+        d.innerHTML = `
+            <span style="flex:1;font-size:1.1rem;font-weight:600">${p.name}</span>
+            <button onclick="deletePlayer(${i})" style="background:transparent;border:none;color:var(--red);font-size:1.3rem;cursor:pointer">🗑</button>
+        `;
+        c.appendChild(d);
+    });
+}
+
+function addNewPlayer() {
+    const input = document.getElementById('new-player-name');
+    const name = input.value.trim();
+    if (!name) return showToast('Enter a name!');
+    if (profiles.some(p => p.name.toLowerCase() === name.toLowerCase())) return showToast('Player already exists!');
+    profiles.push({ name });
+    saveProfiles();
+    renderProfilesList();
+    input.value = '';
+    showToast(`✅ ${name} added`);
+}
+
+function deletePlayer(i) {
+    const name = profiles[i].name;
+    if (activeGame && activeGame.playerOrder.includes(name)) return showToast("Can't delete — in active game!");
+    if (!confirm(`Delete ${name}?`)) return;
+    profiles.splice(i, 1);
+    saveProfiles();
+    renderProfilesList();
+}
+
+// =====================
+// GAME SETUP
+// =====================
+function startNewGameSetup() {
+    if (activeGame && !confirm("There's an active game. Start new one? Current game will be lost.")) return;
+    activeGame = null;
+    saveActiveGame();
+    renderSetupScreen();
+    showScreen('game-setup-screen');
+}
+
+function renderSetupScreen() {
+    const c = document.getElementById('player-select-list');
+    c.innerHTML = '';
+    if (!profiles.length) {
+        c.innerHTML = `<div style="color:var(--muted);text-align:center;padding:20px">No players found.<br>Add players in Profiles first.</div>`;
+        return;
+    }
+    profiles.forEach(p => {
+        const d = document.createElement('div');
+        d.className = 'player-check-item';
+        d.dataset.name = p.name;
+        d.innerHTML = `
+            <input type="checkbox" id="pick_${p.name}" value="${p.name}">
+            <label for="pick_${p.name}" style="flex:1;cursor:pointer;font-size:1.05rem;font-weight:600">${p.name}</label>
+        `;
+        d.onclick = function(e) {
+            if (e.target.tagName === 'INPUT') return;
+            const cb = d.querySelector('input');
+            cb.checked = !cb.checked;
+            d.classList.toggle('selected', cb.checked);
+        };
+        d.querySelector('input').addEventListener('change', function() {
+            d.classList.toggle('selected', this.checked);
+            renderSetupPlayerOrder();
+        });
+        c.appendChild(d);
+    });
+}
+
+let pendingPlayerOrder = [];
+
+function renderSetupPlayerOrder() {
+    const checked = [...document.querySelectorAll('#player-select-list input:checked')].map(i => i.value);
+    const section = document.getElementById('player-order-section');
+    const list = document.getElementById('player-order-list');
+    if (checked.length < 2) { section.style.display='none'; return; }
+    section.style.display = 'block';
+    // Keep existing order if same players
+    const existing = pendingPlayerOrder.filter(p => checked.includes(p));
+    const added = checked.filter(p => !pendingPlayerOrder.includes(p));
+    pendingPlayerOrder = [...existing, ...added];
+    list.innerHTML = '';
+    pendingPlayerOrder.forEach((name, i) => {
+        const d = document.createElement('div');
+        d.style.cssText = 'display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;cursor:grab';
+        d.draggable = true;
+        d.dataset.name = name;
+        d.innerHTML = `<span style="color:var(--muted);font-size:0.8rem">${i+1}</span><span style="flex:1;font-weight:600">${name}</span><span style="color:var(--muted)">⠿</span>`;
+        d.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', name); d.style.opacity='0.4'; });
+        d.addEventListener('dragend', () => { d.style.opacity='1'; });
+        d.addEventListener('dragover', e => { e.preventDefault(); d.style.borderColor='var(--lime)'; });
+        d.addEventListener('dragleave', () => { d.style.borderColor='var(--border)'; });
+        d.addEventListener('drop', e => {
+            e.preventDefault(); d.style.borderColor='var(--border)';
+            const from = e.dataTransfer.getData('text/plain');
+            const to = name;
+            if (from === to) return;
+            const fi = pendingPlayerOrder.indexOf(from);
+            const ti = pendingPlayerOrder.indexOf(to);
+            pendingPlayerOrder.splice(fi, 1);
+            pendingPlayerOrder.splice(ti, 0, from);
+            renderSetupPlayerOrder();
+        });
+        list.appendChild(d);
+    });
+}
+
+function startGame() {
+    const checked = [...document.querySelectorAll('#player-select-list input:checked')].map(i => i.value);
+    if (checked.length < 1) return showToast('Select at least 1 player!');
+    const startScore = parseInt(document.getElementById('starting-score').value);
+    const doubleOut = document.getElementById('double-out').checked;
+    const legsToWin = parseInt(document.getElementById('legs-count').value);
+    const order = pendingPlayerOrder.length ? pendingPlayerOrder.filter(p => checked.includes(p)) : checked;
+
+    activeGame = {
+        id: Date.now(),
+        date: new Date().toISOString(),
+        startingScore: startScore,
+        doubleOut,
+        legsToWin,
+        playerOrder: order,
+        playerScores: {},
+        currentPlayerIndex: 0,
+        isOver: false,
+        winner: null,
+        legs: {}
+    };
+    order.forEach(name => {
+        activeGame.playerScores[name] = { remaining: startScore, history: [] };
+        activeGame.legs[name] = 0;
+    });
+    saveActiveGame();
+    showScreen('game-screen');
+    renderGameScreen();
+}
+
+function resumeGame() {
+    if (!activeGame) return;
+    showScreen('game-screen');
+    renderGameScreen();
+}
+
+// =====================
+// GAME SCREEN
+// =====================
+function renderGameScreen() {
+    if (!activeGame) return;
+    const name = activeGame.playerOrder[activeGame.currentPlayerIndex];
+    const score = activeGame.playerScores[name];
+    const hist = score.history;
+
+    document.getElementById('current-player-name').textContent = name;
+    document.getElementById('current-remaining').textContent = score.remaining;
+    document.getElementById('turns-played').textContent = `TURN ${hist.length + 1}`;
+    // Legs indicator
+    const legsEl = document.getElementById('legs-indicator');
+    if (activeGame.legsToWin > 1) {
+        const legsStr = activeGame.playerOrder.map(n => `${n.split(' ')[0]} ${activeGame.legs[n]||0}`).join(' · ');
+        legsEl.textContent = `LEGS: ${legsStr}`;
+    } else {
+        legsEl.textContent = '';
+    }
+    document.getElementById('header-badge').textContent = `${activeGame.startingScore} · ${activeGame.playerOrder.length}P`;
+
+    // Checkout — handled live by updateLiveCheckout
+    updateLiveCheckout(score.remaining);
+
+    // All players summary
+    const summaryEl = document.getElementById('all-players-summary');
+    summaryEl.style.gridTemplateColumns = activeGame.playerOrder.length > 2 ? 'repeat(2,1fr)' : 'repeat(2,1fr)';
+    summaryEl.innerHTML = '';
+    activeGame.playerOrder.forEach((n, i) => {
+        const s = activeGame.playerScores[n];
+        const isActive = i === activeGame.currentPlayerIndex;
+        const d = document.createElement('div');
+        const co = getCheckout(s.remaining);
+        d.style.cssText = `flex:1;min-width:70px;background:${isActive ? '#1a2e05' : 'var(--card2)'};border:1px solid ${isActive ? 'var(--lime)' : 'var(--border)'};border-radius:10px;padding:5px 8px;text-align:center`;
+        d.innerHTML = `
+            <div style="font-size:0.6rem;color:var(--muted);letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n}${isActive ? ' 🎯' : ''}</div>
+            <div style="font-family:'Share Tech Mono',monospace;font-size:1.4rem;color:${isActive ? 'var(--lime)' : 'var(--text)'};font-weight:700;line-height:1">${s.remaining}</div>
+            ${co ? `<div style="font-size:0.55rem;color:var(--amber);letter-spacing:1px">OUT</div>` : ''}
+        `;
+        summaryEl.appendChild(d);
+    });
+
+    // Clear inputs
+    ['dart1','dart2','dart3'].forEach(id => {
+        const el = document.getElementById(id);
+        el.value = '';
+        el.classList.remove('has-value');
+    });
+    dartMeta = [null, null, null];
+    setMult('S');
+    updateTurnPreview();
+}
+
+function onDartInput(el, id) {
+    let v = parseInt(el.value);
+    if (isNaN(v)) v = 0;
+    if (v < 0) el.value = 0;
+    if (v > 60) el.value = 60;
+    el.classList.toggle('has-value', el.value !== '');
+    updateTurnPreview();
+}
+
+function updateTurnPreview() {
+    if (!activeGame) return;
+    const d1val = document.getElementById('dart1').value;
+    const d2val = document.getElementById('dart2').value;
+    const d1 = parseInt(d1val) || 0;
+    const d2 = parseInt(d2val) || 0;
+    const d3 = parseInt(document.getElementById('dart3').value) || 0;
+    const total = d1 + d2 + d3;
+    const name = activeGame.playerOrder[activeGame.currentPlayerIndex];
+    const rem = activeGame.playerScores[name].remaining;
+    const newRem = rem - total;
+
+    const totalEl = document.getElementById('turn-total-display');
+    const remEl = document.getElementById('will-remain');
+
+    if (total === 0 && !d1val) {
+        totalEl.textContent = '—';
+        remEl.textContent = '→ —';
+        remEl.style.color = 'var(--muted)';
+        // Show full checkout for current remaining
+        updateLiveCheckout(rem);
+        return;
+    }
+
+    totalEl.textContent = total;
+    if (newRem < 0 || newRem === 1) {
+        remEl.textContent = `→ BUST`;
+        remEl.style.color = 'var(--red)';
+    } else if (newRem === 0) {
+        remEl.textContent = `→ WIN! 🏆`;
+        remEl.style.color = 'var(--lime)';
+    } else {
+        remEl.textContent = `→ ${newRem}`;
+        remEl.style.color = 'var(--text)';
+    }
+
+    // Live checkout: after dart 1, show checkout for remaining-d1
+    // after dart 2, show checkout for remaining-d1-d2
+    const dartsThrown = [d1val, d2val, document.getElementById('dart3').value].filter(v => v !== '').length;
+    if (dartsThrown === 1 && newRem > 1) updateLiveCheckout(rem - d1);
+    else if (dartsThrown === 2 && newRem > 1) updateLiveCheckout(rem - d1 - d2);
+    else updateLiveCheckout(newRem > 1 ? newRem : rem);
+}
+
+function updateLiveCheckout(remaining) {
+    const cArea = document.getElementById('checkout-area');
+    const wasHidden = cArea.style.display === 'none';
+    const checkout = getCheckout(remaining);
+    if (checkout && remaining <= 170 && remaining >= 2) {
+        cArea.style.display = 'block';
+        document.getElementById('checkout-route').textContent = checkout;
+        if (wasHidden) soundCheckout();
+    } else {
+        cArea.style.display = 'none';
+    }
+}
+
+let currentMult = 'S';
+// Stores segment metadata per dart slot: {segment: 20, mult: 'T', value: 60}
+let dartMeta = [null, null, null];
+
+function setMult(m) {
+    currentMult = m;
+    document.querySelectorAll('.mult-btn').forEach(b => b.classList.remove('active-mult'));
+    document.getElementById('mult-' + m).classList.add('active-mult');
+}
+function addScored(num) {
+    const mult = currentMult === 'D' ? 2 : currentMult === 'T' ? 3 : 1;
+    if (currentMult === 'T' && num > 20) return showToast('No treble for 25!');
+    const meta = { segment: num, mult: currentMult, value: num * mult };
+    quickAdd(num * mult, meta);
+    setMult('S');
+}
+
+function quickAdd(value, meta) {
+    const inputs = ['dart1','dart2','dart3'];
+    for (let i = 0; i < inputs.length; i++) {
+        const el = document.getElementById(inputs[i]);
+        if (!el.value) {
+            el.value = value;
+            el.classList.add('has-value');
+            if (value > 0) { soundDart(); haptic("light"); }
+            // Store metadata: for bull/miss shortcuts, infer segment
+            if (meta) {
+                dartMeta[i] = meta;
+            } else if (value === 0) {
+                dartMeta[i] = { segment: 0, mult: 'S', value: 0 };
+            } else if (value === 25) {
+                dartMeta[i] = { segment: 25, mult: 'S', value: 25 };
+            } else if (value === 50) {
+                dartMeta[i] = { segment: 25, mult: 'D', value: 50 };
+            } else {
+                dartMeta[i] = null; // manually typed, can't infer segment
+            }
+            updateTurnPreview();
+            return;
+        }
+    }
+    showToast('All 3 darts entered. Submit first!');
+}
+
+function submitTurn() {
+    if (!activeGame || activeGame.isOver) return;
+    const d1 = parseInt(document.getElementById('dart1').value) || 0;
+    const d2 = parseInt(document.getElementById('dart2').value) || 0;
+    const d3 = parseInt(document.getElementById('dart3').value) || 0;
+
+    if ([d1,d2,d3].some(d => d < 0 || d > 60)) return showToast('Each dart must be 0-60!');
+
+    const total = d1 + d2 + d3;
+    const name = activeGame.playerOrder[activeGame.currentPlayerIndex];
+    const scoreObj = activeGame.playerScores[name];
+    const rem = scoreObj.remaining;
+
+    const turnRecord = {
+        darts: [d1, d2, d3],
+        dartMeta: [...dartMeta],
+        total,
+        remainingBefore: rem,
+        remainingAfter: rem,
+        bust: false,
+        timestamp: Date.now()
+    };
+    dartMeta = [null, null, null];
+
+    if (total > rem || rem - total === 1) {
+        turnRecord.bust = true;
+        turnRecord.remainingAfter = rem;
+        soundBust(); haptic("bust");
+        showToast(`💥 BUST! Scored ${total}`, 'bust');
+    } else {
+        const newRem = rem - total;
+        turnRecord.remainingAfter = newRem;
+        scoreObj.remaining = newRem;
+
+        if (newRem === 0) {
+            // Double-out check — find the last dart that scored
+            if (activeGame.doubleOut) {
+                const darts = [d1, d2, d3];
+                const metas = turnRecord.dartMeta;
+                let lastIdx = -1;
+                for (let i = 0; i < 3; i++) {
+                    if (darts[i] > 0) lastIdx = i;
+                }
+                const lastMeta = metas[lastIdx];
+                const isDouble = lastMeta && lastMeta.mult === 'D';
+                const isBull50 = lastMeta && lastMeta.segment === 25 && lastMeta.value === 50;
+                if (!isDouble && !isBull50) {
+                    turnRecord.bust = true;
+                    turnRecord.remainingAfter = rem;
+                    scoreObj.remaining = rem;
+                    soundBust();
+                    showToast(`❌ Must finish on a double!`, 'bust', 2500);
+                    scoreObj.history.push(turnRecord);
+                    activeGame.currentPlayerIndex = (activeGame.currentPlayerIndex + 1) % activeGame.playerOrder.length;
+                    saveActiveGame();
+                    renderGameScreen();
+                    return;
+                }
+            }
+            // Leg won
+            activeGame.legs[name] = (activeGame.legs[name] || 0) + 1;
+            const legsToWin = activeGame.legsToWin || 1;
+            const legsWon = activeGame.legs[name];
+
+            if (legsWon >= legsToWin) {
+                // Match won
+                activeGame.isOver = true;
+                activeGame.winner = name;
+                soundWin();
+                showToast(`🏆 ${name} WINS THE MATCH!`, 'win', 3000);
+            } else {
+                // Leg won, more legs to play
+                soundWin();
+                showToast(`🎯 ${name} wins leg ${legsWon}! First to ${legsToWin}`, 'win', 2500);
+                // Reset scores for next leg, keep same order but advance first thrower
+                setTimeout(() => {
+                    activeGame.playerOrder.forEach(n => {
+                        activeGame.playerScores[n].remaining = activeGame.startingScore;
+                    });
+                    // Rotate who throws first each leg
+                    activeGame.currentPlayerIndex = (activeGame.currentPlayerIndex + 1) % activeGame.playerOrder.length;
+                    saveActiveGame();
+                    renderGameScreen();
+                }, 1800);
+                scoreObj.history.push(turnRecord);
+                if (!activeGame.isOver) activeGame.currentPlayerIndex = (activeGame.currentPlayerIndex + 1) % activeGame.playerOrder.length;
+                saveActiveGame();
+                renderGameScreen();
+                return;
+            }
+        }
+    }
+
+    scoreObj.history.push(turnRecord);
+    if (!turnRecord.bust && !activeGame.isOver) soundSubmit();
+
+    if (!activeGame.isOver) {
+        activeGame.currentPlayerIndex = (activeGame.currentPlayerIndex + 1) % activeGame.playerOrder.length;
+    }
+
+    saveActiveGame();
+    renderGameScreen();
+
+    if (activeGame.isOver) {
+        const finishedGame = activeGame;
+        setTimeout(() => {
+            games.unshift(finishedGame);
+            saveGames();
+            activeGame = null;
+            saveActiveGame();
+            updateActiveGameBanner();
+            renderHistoryList();
+            showGameOverModal(finishedGame);
+        }, 1200);
+    }
+}
+
+function undoLastTurn() {
+    if (!activeGame || activeGame.isOver) return;
+    // Go to previous player
+    const prevIdx = (activeGame.currentPlayerIndex - 1 + activeGame.playerOrder.length) % activeGame.playerOrder.length;
+    const prevName = activeGame.playerOrder[prevIdx];
+    const hist = activeGame.playerScores[prevName].history;
+    if (!hist.length) return showToast('Nothing to undo!');
+    const last = hist.pop();
+    if (!last.bust) activeGame.playerScores[prevName].remaining = last.remainingBefore;
+    activeGame.currentPlayerIndex = prevIdx;
+    saveActiveGame();
+    renderGameScreen();
+    showToast('↩ Turn undone');
+}
+
+function updateActiveGameBanner() {
+    const b = document.getElementById('active-game-banner');
+    if (activeGame) {
+        b.style.display = 'block';
+        document.getElementById('active-players').textContent = activeGame.playerOrder.join(' • ');
+    } else {
+        b.style.display = 'none';
+    }
+}
+
+// =====================
+// GAME LOG MODAL
+// =====================
+function showGameLogModal() {
+    if (!activeGame) return;
+    const content = document.getElementById('modal-log-content');
+    let html = '';
+    activeGame.playerOrder.forEach(name => {
+        const s = activeGame.playerScores[name];
+        html += `<div style="margin-bottom:20px">
+            <div style="color:var(--lime);font-weight:700;font-size:0.9rem;margin-bottom:8px">${name} — ${s.remaining} left</div>
+            <div style="color:var(--muted);font-size:0.7rem;margin-bottom:4px;letter-spacing:1px">TURN  DARTS            TOTAL  REMAINING</div>`;
+        s.history.forEach((t, i) => {
+            const bustStyle = t.bust ? 'color:var(--red);text-decoration:line-through' : '';
+            html += `<div style="display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid var(--border);${bustStyle}">
+                <span>#${i+1}</span>
+                <span>${t.darts.join(' + ')}</span>
+                <span>${t.total}</span>
+                <span>${t.bust ? 'BUST' : t.remainingAfter}</span>
+            </div>`;
+        });
+        html += `</div>`;
+    });
+    content.innerHTML = html || '<div style="color:var(--muted);text-align:center;padding:30px">No turns yet</div>';
+    document.getElementById('game-log-modal').classList.add('open');
+}
+
+function hideGameLogModal() {
+    document.getElementById('game-log-modal').classList.remove('open');
+}
+
+// =====================
+// HISTORY
+// =====================
+function renderHistoryList() {
+    const c = document.getElementById('history-list');
+    c.innerHTML = '';
+    const searchEl = document.getElementById('history-search');
+    const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+
+    const filtered = games.filter(g =>
+        !q || g.playerOrder.some(p => p.toLowerCase().includes(q)) || (g.winner||'').toLowerCase().includes(q)
+    );
+
+    if (!filtered.length) {
+        c.innerHTML = `<div style="text-align:center;padding:60px 20px;color:var(--muted)">${q ? 'No games match that search.' : 'No games yet.<br>Start throwing!'}</div>`;
+        return;
+    }
+    filtered.forEach((g, i) => {
+        const realIdx = games.indexOf(g);
+        const d = document.createElement('div');
+        d.className = 'history-item';
+        const date = new Date(g.date).toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric'});
+        const legsInfo = g.legsToWin > 1 ? ` · BO${g.legsToWin*2-1}` : '';
+        d.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:start" onclick="viewGameDetail(${realIdx})">
+                <div>
+                    <div style="font-size:0.7rem;color:var(--muted)">${date}</div>
+                    <div style="font-size:1.1rem;font-weight:700;margin-top:2px">${g.playerOrder.join(' vs ')}</div>
+                    <div style="font-size:0.75rem;color:var(--muted);margin-top:4px">${g.startingScore}${legsInfo} · ${g.doubleOut ? 'Double Out' : 'Open Out'}</div>
+                </div>
+                <div style="text-align:right">
+                    <div style="font-size:0.65rem;color:var(--lime);letter-spacing:1px">WINNER</div>
+                    <div style="font-size:1.1rem;font-weight:700;color:var(--lime)">${g.winner || '—'}</div>
+                </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:10px;border-top:1px solid var(--border);padding-top:10px">
+                <button onclick="viewGameDetail(${realIdx})" class="btn-secondary" style="flex:1;padding:7px;font-size:0.8rem">📋 Details</button>
+                <button onclick="rematchFromHistory(${realIdx})" class="btn-secondary" style="flex:1;padding:7px;font-size:0.8rem;color:var(--lime);border-color:var(--lime-dim)">⚡ Rematch</button>
+            </div>
+        `;
+        c.appendChild(d);
+    });
+}
+
+function rematchFromHistory(index) {
+    const last = games[index];
+    if (!last) return;
+    if (activeGame && !confirm("There's an active game. Start rematch anyway?")) return;
+    activeGame = {
+        id: Date.now(),
+        date: new Date().toISOString(),
+        startingScore: last.startingScore,
+        doubleOut: last.doubleOut,
+        legsToWin: last.legsToWin || 1,
+        playerOrder: [...last.playerOrder],
+        playerScores: {},
+        currentPlayerIndex: 0,
+        isOver: false,
+        winner: null,
+        legs: {}
+    };
+    last.playerOrder.forEach(name => {
+        activeGame.playerScores[name] = { remaining: last.startingScore, history: [] };
+        activeGame.legs[name] = 0;
+    });
+    saveActiveGame();
+    updateActiveGameBanner();
+    showScreen('game-screen');
+    renderGameScreen();
+    showToast('⚡ Rematch started!');
+}
+
+function viewGameDetail(index) {
+    const game = games[index];
+    const content = document.getElementById('modal-log-content');
+    let html = `<div style="color:var(--lime);font-size:1rem;font-weight:700;margin-bottom:4px">${game.winner ? game.winner + ' WON! 🏆' : 'Game abandoned'}</div>`;
+    html += `<div style="color:var(--muted);font-size:0.75rem;margin-bottom:16px">${new Date(game.date).toLocaleString()}</div>`;
+    game.playerOrder.forEach(name => {
+        const s = game.playerScores[name];
+        const turns = s.history.filter(t => !t.bust);
+        const avg = turns.length ? (turns.reduce((a,t) => a + t.total, 0) / turns.length).toFixed(1) : '—';
+        html += `<div style="margin-bottom:20px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                <span style="color:var(--lime);font-weight:700">${name}</span>
+                <span style="color:var(--muted);font-size:0.8rem">avg ${avg}</span>
+            </div>`;
+        s.history.forEach((t, i) => {
+            const bustStyle = t.bust ? 'color:var(--red);text-decoration:line-through' : '';
+            html += `<div style="display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid var(--border);font-size:0.8rem;${bustStyle}">
+                <span>#${i+1}</span><span>${t.darts.join(' + ')}</span><span>${t.total}</span><span>${t.bust ? 'BUST' : t.remainingAfter}</span>
+            </div>`;
+        });
+        html += `</div>`;
+    });
+
+    // export button
+    html += `<button onclick="downloadCSV(generateCSV(games[${index}]),'darts-game-${game.id}.csv')" class="btn-secondary" style="width:100%;margin-top:8px;padding:12px">⬇ Export This Game CSV</button>`;
+    content.innerHTML = html;
+
+    // Override footer export button too
+    document.querySelector('#game-log-modal .btn-primary').onclick = () => {
+        downloadCSV(generateCSV(game), `darts-game-${game.id}.csv`);
+        hideGameLogModal();
+    };
+    document.getElementById('game-log-modal').classList.add('open');
+}
+
+// =====================
+// CSV EXPORT
+// =====================
+function generateCSV(game) {
+    let csv = "GameID,Date,Player,TurnNumber,Dart1,Dart2,Dart3,Total,Bust,RemainingAfter\n";
+    const date = new Date(game.date).toLocaleDateString();
+    game.playerOrder.forEach(name => {
+        game.playerScores[name].history.forEach((t, i) => {
+            csv += `${game.id},${date},${name},${i+1},${t.darts[0]},${t.darts[1]},${t.darts[2]},${t.total},${t.bust?'YES':'NO'},${t.remainingAfter}\n`;
+        });
+    });
+    return csv;
+}
+
+function downloadCSV(csv, filename) {
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+}
+
+function exportCurrentGameCSV() {
+    if (!activeGame) return;
+    downloadCSV(generateCSV(activeGame), `darts-game-${activeGame.id}.csv`);
+}
+
+function exportAllToCSV() {
+    if (!games.length) return showToast('No games to export!');
+    let csv = "GameID,Date,Player,TurnNumber,Dart1,Dart2,Dart3,Total,Bust,RemainingAfter\n";
+    games.forEach(g => { csv += generateCSV(g).split('\n').slice(1).join('\n'); });
+    downloadCSV(csv, `all-darts-${new Date().toISOString().slice(0,10)}.csv`);
+}
+
+// =====================
+// ANALYTICS
+// =====================
+function computePlayerStats(playerName) {
+    const relevantGames = games.filter(g => g.playerOrder.includes(playerName));
+    if (!relevantGames.length) return null;
+
+    let allTurns = [];
+    let bustCount = 0;
+    let totalTurns = 0;
+    let wins = 0;
+    let gamesPlayed = relevantGames.length;
+
+    relevantGames.forEach(g => {
+        if (g.winner === playerName) wins++;
+        const hist = g.playerScores[playerName].history;
+        hist.forEach(t => {
+            totalTurns++;
+            if (t.bust) bustCount++;
+            else allTurns.push(t.total);
+        });
+    });
+
+    const avg = allTurns.length ? allTurns.reduce((a,b) => a+b, 0) / allTurns.length : 0;
+    const best = allTurns.length ? Math.max(...allTurns) : 0;
+    const tons = allTurns.filter(s => s >= 100).length;
+    const highFinishes = allTurns.filter(s => s >= 140).length;
+
+    // Checkout attempts = turns where remainingBefore <= 170 and not bust... check how many converted
+    let checkoutAttempts = 0, checkoutHits = 0;
+    relevantGames.forEach(g => {
+        g.playerScores[playerName].history.forEach(t => {
+            if ((t.remainingBefore || 0) <= 170 && (t.remainingBefore || 0) >= 2) {
+                checkoutAttempts++;
+                if (t.remainingAfter === 0) checkoutHits++;
+            }
+        });
+    });
+    const checkoutPct = checkoutAttempts > 0 ? ((checkoutHits/checkoutAttempts)*100).toFixed(0) : '—';
+    const winPct = gamesPlayed > 0 ? ((wins/gamesPlayed)*100).toFixed(0) : '0';
+
+    return {
+        playerName, gamesPlayed, wins, winPct,
+        avg: avg.toFixed(1),
+        best,
+        tons,
+        highFinishes,
+        bustCount,
+        bustRate: totalTurns ? ((bustCount / totalTurns) * 100).toFixed(1) : '0.0',
+        totalTurns,
+        allTurns,
+        checkoutPct,
+        checkoutAttempts
+    };
+}
+
+const A_COLORS = ['#a3e635','#f59e0b','#60a5fa','#f87171','#a78bfa','#34d399'];
+let aSelected = new Set(); // currently selected players
+
+function aColor(name) {
+    const all = [...new Set(games.flatMap(g => g.playerOrder))];
+    return A_COLORS[all.indexOf(name) % A_COLORS.length] || A_COLORS[0];
+}
+
+function renderAnalytics() {
+    const noData = document.getElementById('analytics-no-data');
+    const cont = document.getElementById('analytics-content');
+    if (!games.length) { noData.style.display='block'; cont.style.display='none'; return; }
+    noData.style.display = 'none';
+    cont.style.display = 'block';
+
+    const allPlayers = [...new Set(games.flatMap(g => g.playerOrder))];
+
+    // Seed selection — keep existing if valid, else select first player
+    aSelected = new Set([...aSelected].filter(p => allPlayers.includes(p)));
+    if (aSelected.size === 0 && allPlayers.length) aSelected.add(allPlayers[0]);
+
+    renderAnalyticsToggles(allPlayers);
+    renderAnalyticsContent();
+}
+
+function analyticsSelectAll() {
+    const allPlayers = [...new Set(games.flatMap(g => g.playerOrder))];
+    allPlayers.forEach(p => aSelected.add(p));
+    renderAnalyticsToggles(allPlayers);
+    renderAnalyticsContent();
+}
+
+function renderAnalyticsToggles(allPlayers) {
+    const bar = document.getElementById('analytics-toggles');
+    bar.innerHTML = '';
+    allPlayers.forEach(p => {
+        const col = aColor(p);
+        const on = aSelected.has(p);
+        const btn = document.createElement('button');
+        btn.style.cssText = `background:${on?col:'var(--card2)'};color:${on?'#000':'var(--muted)'};border:2px solid ${on?col:'var(--border)'};border-radius:20px;padding:6px 16px;font-family:Rajdhani,sans-serif;font-weight:700;font-size:0.9rem;cursor:pointer;transition:all 0.15s`;
+        btn.textContent = p;
+        btn.onclick = () => {
+            if (aSelected.has(p) && aSelected.size > 1) aSelected.delete(p);
+            else aSelected.add(p);
+            renderAnalyticsToggles(allPlayers);
+            renderAnalyticsContent();
+        };
+        bar.appendChild(btn);
+    });
+}
+
+function renderAnalyticsContent() {
+    const selected = [...aSelected];
+    const isSolo = selected.length === 1;
+    const allPlayers = [...new Set(games.flatMap(g => g.playerOrder))];
+
+    // ── Stats overview ──
+    const overviewEl = document.getElementById('analytics-overview');
+    if (isSolo) {
+        const s = computePlayerStats(selected[0]);
+        if (!s) return;
+        overviewEl.className = 'grid grid-cols-2 gap-3 mb-5';
+        overviewEl.innerHTML = `
+            <div class="stat-block" style="border-color:${aColor(selected[0])}40">
+                <div class="stat-num" style="color:${aColor(selected[0])}">${s.gamesPlayed}</div><div class="stat-label">Games</div></div>
+            <div class="stat-block" style="border-color:${aColor(selected[0])}40">
+                <div class="stat-num" style="color:${aColor(selected[0])}">${s.winPct}%</div><div class="stat-label">Win Rate</div></div>
+            <div class="stat-block" style="border-color:${aColor(selected[0])}40">
+                <div class="stat-num" style="color:${aColor(selected[0])}">${s.avg}</div><div class="stat-label">3-Dart Avg</div></div>
+            <div class="stat-block" style="border-color:${aColor(selected[0])}40">
+                <div class="stat-num" style="color:${aColor(selected[0])}">${s.best}</div><div class="stat-label">Best Turn</div></div>
+            <div class="stat-block" style="border-color:${aColor(selected[0])}40">
+                <div class="stat-num" style="color:${aColor(selected[0])}">${s.checkoutPct}${s.checkoutPct!=='—'?'%':''}</div><div class="stat-label">Checkout %</div></div>
+            <div class="stat-block" style="border-color:${aColor(selected[0])}40">
+                <div class="stat-num" style="color:${aColor(selected[0])}">${s.bustRate}%</div><div class="stat-label">Bust Rate</div></div>
+        `;
+    } else {
+        overviewEl.className = 'grid grid-cols-2 gap-3 mb-5';
+        overviewEl.innerHTML = selected.map(p => {
+            const s = computePlayerStats(p);
+            if (!s) return '';
+            const col = aColor(p);
+            return `<div class="card-sm" style="border-color:${col};grid-column:span 1">
+                <div style="font-weight:700;color:${col};margin-bottom:6px">${p}</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:0.75rem">
+                    <span style="color:var(--muted)">Avg</span><span class="mono" style="color:${col};text-align:right">${s.avg}</span>
+                    <span style="color:var(--muted)">Win%</span><span class="mono" style="color:${col};text-align:right">${s.winPct}%</span>
+                    <span style="color:var(--muted)">Best</span><span class="mono" style="color:${col};text-align:right">${s.best}</span>
+                    <span style="color:var(--muted)">Bust%</span><span class="mono" style="color:${col};text-align:right">${s.bustRate}%</span>
+                    <span style="color:var(--muted)">CO%</span><span class="mono" style="color:${col};text-align:right">${s.checkoutPct}${s.checkoutPct!=='—'?'%':''}</span>
+                    <span style="color:var(--muted)">Tons</span><span class="mono" style="color:${col};text-align:right">${s.tons}</span>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    // ── Chart ──
+    document.getElementById('chart-title').textContent = isSolo
+        ? `SCORE PROGRESSION — ${selected[0]}`
+        : `SCORE PROGRESSION — COMPARISON`;
+    renderAnalyticsChart(selected, isSolo);
+
+    // ── Average bars ──
+    const barsEl = document.getElementById('analytics-player-bars');
+    const stats = selected.map(p => computePlayerStats(p)).filter(Boolean)
+        .sort((a,b) => parseFloat(b.avg) - parseFloat(a.avg));
+    const maxAvg = Math.max(...stats.map(s => parseFloat(s.avg)), 1);
+    barsEl.innerHTML = `<p class="section-title">AVERAGE SCORE PER TURN</p>`;
+    stats.forEach(s => {
+        const col = aColor(s.playerName);
+        const pct = (parseFloat(s.avg)/maxAvg*100).toFixed(0);
+        barsEl.innerHTML += `
+            <div class="card-sm mb-2">
+                <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+                    <span style="font-weight:700;color:${col}">${s.playerName}</span>
+                    <span class="mono" style="color:${col};font-size:1.05rem">${s.avg}</span>
+                </div>
+                <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%;background:${col}"></div></div>
+                <div style="display:flex;gap:10px;margin-top:5px;font-size:0.72rem;color:var(--muted)">
+                    <span>🎮 ${s.gamesPlayed}</span><span>🏆 ${s.wins} wins</span><span>⬆ ${s.best}</span><span>💯 ${s.tons} tons</span>
+                </div>
+            </div>`;
+    });
+
+    // ── Best turns ──
+    const allTurns = [];
+    games.forEach(g => {
+        g.playerOrder.filter(n => selected.includes(n)).forEach(name => {
+            g.playerScores[name].history.forEach(t => {
+                if (!t.bust) allTurns.push({ player: name, total: t.total, date: new Date(g.date).toLocaleDateString('en-GB') });
+            });
+        });
+    });
+    allTurns.sort((a,b) => b.total - a.total);
+    const bestEl = document.getElementById('best-turns-list');
+    bestEl.innerHTML = '';
+    allTurns.slice(0,10).forEach((t,i) => {
+        const col = aColor(t.player);
+        bestEl.innerHTML += `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:0.9rem">
+                <span style="color:var(--muted);font-size:0.75rem">#${i+1}</span>
+                <span style="font-weight:700;color:${col}">${t.player}</span>
+                <span class="mono" style="color:${col};font-weight:700;font-size:1rem">${t.total}</span>
+                <span style="color:var(--muted);font-size:0.72rem">${t.date}</span>
+            </div>`;
+    });
+
+    // ── Bust rates ──
+    const bustEl = document.getElementById('bust-rate-list');
+    bustEl.innerHTML = '';
+    stats.forEach(s => {
+        const col = aColor(s.playerName);
+        const isHigh = parseFloat(s.bustRate) > 15;
+        bustEl.innerHTML += `
+            <div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+                    <span style="font-size:0.9rem;font-weight:700;color:${col}">${s.playerName}</span>
+                    <span class="mono" style="color:${isHigh?'var(--red)':col}">${s.bustRate}%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" style="width:${Math.min(parseFloat(s.bustRate),50)*2}%;background:${isHigh?'var(--red)':col}"></div>
+                </div>
+            </div>`;
+    });
+
+    // ── Heatmap ──
+    renderHeatmap(selected);
+}
+
+function renderAnalyticsChart(selected, isSolo) {
+    const canvas = document.getElementById('score-chart');
+    if (!canvas) return;
+    if (scoreChart) { scoreChart.destroy(); scoreChart = null; }
+
+    const allP = [...new Set(games.flatMap(g => g.playerOrder))];
+
+    let datasets = [];
+    let maxLen = 0;
+
+    if (isSolo) {
+        // Solo: stitch all turns for this player across all their games into one line
+        const name = selected[0];
+        const col = A_COLORS[allP.indexOf(name) % A_COLORS.length];
+        const playerGames = games.filter(g => g.playerOrder.includes(name));
+        if (!playerGames.length) return;
+        // Use most recent game
+        const g = playerGames[0];
+        const startScore = g.startingScore;
+        const hist = g.playerScores[name]?.history || [];
+        if (!hist.length) return;
+        const data = [startScore, ...hist.map(t => t.remainingAfter)];
+        maxLen = data.length;
+        datasets = [{
+            label: name,
+            data,
+            borderColor: col,
+            backgroundColor: col + '15',
+            borderWidth: 2.5,
+            pointRadius: 3,
+            tension: 0.3,
+            spanGaps: false,
+            fill: true
+        }];
+    } else {
+        // Comparison: for each selected player use their most recent game
+        // Build each as its own dataset; X axis = turn number
+        selected.forEach(name => {
+            const col = A_COLORS[allP.indexOf(name) % A_COLORS.length];
+            const playerGames = games.filter(g => g.playerOrder.includes(name));
+            if (!playerGames.length) return;
+            const g = playerGames[0]; // most recent
+            const startScore = g.startingScore;
+            const hist = g.playerScores[name]?.history || [];
+            if (!hist.length) return;
+            const data = [startScore, ...hist.map(t => t.remainingAfter)];
+            if (data.length > maxLen) maxLen = data.length;
+            datasets.push({ name, data, col });
+        });
+
+        if (!datasets.length) return;
+
+        // Normalise lengths — pad with null
+        datasets = datasets.map(d => ({
+            label: d.name,
+            data: [...d.data, ...Array(maxLen - d.data.length).fill(null)],
+            borderColor: d.col,
+            backgroundColor: 'transparent',
+            borderWidth: 2.5,
+            pointRadius: 3,
+            tension: 0.3,
+            spanGaps: false
+        }));
+    }
+
+    if (!maxLen) return;
+    const labels = ['Start', ...Array.from({length: maxLen - 1}, (_, i) => `T${i+1}`)];
+
+    scoreChart = new Chart(canvas, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+            responsive: true,
+            animation: { duration: 500 },
+            plugins: {
+                legend: { labels: { color: '#a1a1aa', font: { family: 'Rajdhani', size: 12 }, boxWidth: 12 } }
+            },
+            scales: {
+                y: {
+                    min: 0,
+                    grid: { color: '#27272a' },
+                    ticks: { color: '#71717a', font: { family: 'Share Tech Mono', size: 10 } }
+                },
+                x: {
+                    grid: { color: '#27272a' },
+                    ticks: { color: '#71717a', font: { family: 'Share Tech Mono', size: 10 }, maxTicksLimit: 12 }
+                }
+            }
+        }
+    });
+}
+
+// Keep old signature as alias in case called elsewhere
+function renderScoreChart(game, highlightPlayer, filterPlayers) {
+    renderAnalyticsChart(filterPlayers || game.playerOrder, false);
+}
+
+// =====================
+// KEYBOARD
+// =====================
+document.addEventListener('keydown', function(e) {
+    if (!document.getElementById('game-screen').classList.contains('active')) return;
+    if (e.key === 'Enter') submitTurn();
+});
+
+
+// =====================
+// HEATMAP
+// =====================
+// Standard dartboard segment order (clockwise from top)
+const BOARD_ORDER = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+
+function buildHeatData(playerName, multFilter, contextFilter) {
+    // multFilter: 'all','S','D','T','bull'
+    // contextFilter: 'all','checkout','bust'
+    const hits = {};
+    BOARD_ORDER.forEach(s => { hits[s] = {S:0,D:0,T:0}; });
+    hits[25] = {S:0, D:0};
+    hits[0] = 0;
+
+    const relevantGames = games.filter(g => g.playerOrder.includes(playerName));
+    relevantGames.forEach(g => {
+        g.playerScores[playerName].history.forEach(turn => {
+            // Context filter
+            if (contextFilter === 'bust' && !turn.bust) return;
+            if (contextFilter === 'checkout') {
+                // Only include turns where player was in checkout range before throwing
+                const co = getCheckout(turn.remainingBefore || turn.remainingAfter);
+                if (!co) return;
+            }
+            (turn.dartMeta || []).forEach(m => {
+                if (!m) return;
+                // Mult filter
+                if (multFilter === 'bull') {
+                    if (m.segment !== 25) return;
+                } else if (multFilter !== 'all') {
+                    if (m.mult !== multFilter) return;
+                }
+                if (m.segment === 0) { hits[0]++; return; }
+                if (m.segment === 25) {
+                    hits[25][m.mult === 'D' ? 'D' : 'S']++;
+                    return;
+                }
+                if (hits[m.segment] && hits[m.segment][m.mult] !== undefined) {
+                    hits[m.segment][m.mult]++;
+                }
+            });
+        });
+    });
+    return hits;
+}
+
+function heatColor(count, max) {
+    if (count === 0 || max === 0) return null;
+    const t = count / max;
+    if (t < 0.33) return `rgba(163,230,53,${0.3 + t * 1.5})`; // lime
+    if (t < 0.66) return `rgba(245,158,11,${0.5 + t * 0.7})`; // amber
+    return `rgba(239,68,68,${0.6 + t * 0.4})`;                // red
+}
+
+function drawHeatmap(playerName, multFilter='all', contextFilter='all') {
+    const canvas = document.getElementById('heatmap-canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const cx = W / 2, cy = H / 2;
+    ctx.clearRect(0, 0, W, H);
+
+    const hits = buildHeatData(playerName, multFilter, contextFilter);
+
+    // Radii (proportional to real board)
+    const R = W * 0.47;
+    const r = {
+        bull:      R * 0.047,
+        bullOuter: R * 0.113,
+        inner:     R * 0.275,
+        treble1:   R * 0.395,
+        treble2:   R * 0.455,
+        outer:     R * 0.636,
+        double1:   R * 0.722,
+        double2:   R * 0.795,
+        board:     R
+    };
+
+    const n = BOARD_ORDER.length;
+    const slice = (Math.PI * 2) / n;
+    const offset = -Math.PI / 2 - slice / 2; // start at top
+
+    // Find max for colour scaling
+    let maxHit = 1;
+    BOARD_ORDER.forEach(seg => {
+        const t = (hits[seg].S||0) + (hits[seg].D||0) + (hits[seg].T||0);
+        if (t > maxHit) maxHit = t;
+    });
+    const bull25 = (hits[25].S||0);
+    const bull50 = (hits[25].D||0);
+    if (bull25 > maxHit) maxHit = bull25;
+    if (bull50 > maxHit) maxHit = bull50;
+
+    // Board background
+    ctx.beginPath();
+    ctx.arc(cx, cy, r.board, 0, Math.PI * 2);
+    ctx.fillStyle = '#111';
+    ctx.fill();
+
+    // Draw each segment slice
+    BOARD_ORDER.forEach((seg, i) => {
+        const a1 = offset + i * slice;
+        const a2 = a1 + slice;
+
+        // Single (inner large area)
+        const sCount = hits[seg].S || 0;
+        drawArc(ctx, cx, cy, r.bullOuter, r.inner, a1, a2,
+            heatColor(sCount, maxHit) || (i % 2 === 0 ? '#1a1a1a' : '#141414'));
+
+        // Treble band
+        const tCount = hits[seg].T || 0;
+        drawArc(ctx, cx, cy, r.treble1, r.treble2, a1, a2,
+            heatColor(tCount, maxHit) || (i % 2 === 0 ? '#0a2a0a' : '#1a1400'));
+
+        // Single outer (between treble and double)
+        drawArc(ctx, cx, cy, r.treble2, r.double1, a1, a2,
+            heatColor(sCount, maxHit) || (i % 2 === 0 ? '#1a1a1a' : '#141414'));
+
+        // Double band
+        const dCount = hits[seg].D || 0;
+        drawArc(ctx, cx, cy, r.double1, r.double2, a1, a2,
+            heatColor(dCount, maxHit) || (i % 2 === 0 ? '#0a2a0a' : '#1a1400'));
+
+        // Segment dividers
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a1) * r.bullOuter, cy + Math.sin(a1) * r.bullOuter);
+        ctx.lineTo(cx + Math.cos(a1) * r.double2, cy + Math.sin(a1) * r.double2);
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+
+        // Number label
+        const labelR = r.double2 + 12;
+        const midA = a1 + slice / 2;
+        ctx.font = `bold ${Math.round(W * 0.038)}px Rajdhani, sans-serif`;
+        ctx.fillStyle = '#aaa';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(seg, cx + Math.cos(midA) * labelR, cy + Math.sin(midA) * labelR);
+    });
+
+    // Outer wire ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, r.double2, 0, Math.PI * 2);
+    ctx.strokeStyle = '#555';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Treble ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, r.treble1, 0, Math.PI * 2);
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r.treble2, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Bull outer (25)
+    ctx.beginPath();
+    ctx.arc(cx, cy, r.bullOuter, 0, Math.PI * 2);
+    const b25col = heatColor(bull25, maxHit);
+    ctx.fillStyle = b25col || '#1a2e05';
+    ctx.fill();
+    ctx.strokeStyle = '#555';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Bull inner (50)
+    ctx.beginPath();
+    ctx.arc(cx, cy, r.bull, 0, Math.PI * 2);
+    const b50col = heatColor(bull50, maxHit);
+    ctx.fillStyle = b50col || '#2a0a0a';
+    ctx.fill();
+    ctx.strokeStyle = '#888';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Bull labels
+    ctx.font = `bold ${Math.round(W*0.028)}px Rajdhani, sans-serif`;
+    ctx.fillStyle = '#ccc';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('50', cx, cy);
+    ctx.fillText('25', cx, cy + r.bullOuter * 0.6);
+}
+
+function drawArc(ctx, cx, cy, r1, r2, a1, a2, fill) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r2, a1, a2);
+    ctx.arc(cx, cy, r1, a2, a1, true);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+}
+
+let heatmapPlayer = null;
+
+function applyHeatmapFilter() {
+    if (!heatmapPlayer) return;
+    const mf = document.getElementById('heatmap-filter').value;
+    const cf = document.getElementById('heatmap-context').value;
+    drawHeatmap(heatmapPlayer, mf, cf);
+}
+
+function renderHeatmap(allPlayers) {
+    const tabBar = document.getElementById('heatmap-player-tabs');
+    tabBar.innerHTML = '';
+    if (!allPlayers.length) return;
+
+    if (!heatmapPlayer || !allPlayers.includes(heatmapPlayer)) {
+        heatmapPlayer = allPlayers[0];
+    }
+
+    allPlayers.forEach(p => {
+        const btn = document.createElement('button');
+        btn.className = 'tab-item' + (p === heatmapPlayer ? ' active' : '');
+        btn.textContent = p;
+        btn.onclick = () => {
+            heatmapPlayer = p;
+            document.querySelectorAll('#heatmap-player-tabs .tab-item').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            applyHeatmapFilter();
+        };
+        tabBar.appendChild(btn);
+    });
+
+    applyHeatmapFilter();
+}
+
+// =====================
+// GAME OVER MODAL
+// =====================
+function showGameOverModal(game) {
+    const modal = document.getElementById('gameover-modal');
+    document.getElementById('gameover-winner').textContent = `${game.winner} WINS!`;
+
+    const legsToWin = game.legsToWin || 1;
+    const legsStr = legsToWin > 1
+        ? game.playerOrder.map(n => `${n} ${game.legs[n]||0} leg${(game.legs[n]||0)!==1?'s':''}`).join(' · ')
+        : '';
+    document.getElementById('gameover-subtitle').textContent = legsStr || new Date(game.date).toLocaleDateString('en-GB');
+
+    // Stats per player
+    const colors = ['#a3e635','#f59e0b','#60a5fa','#f87171','#a78bfa','#34d399'];
+    let statsHtml = '';
+    game.playerOrder.forEach((name, i) => {
+        const hist = game.playerScores[name].history;
+        const validTurns = hist.filter(t => !t.bust);
+        const avg3 = validTurns.length ? (validTurns.reduce((a,t) => a+t.total,0) / validTurns.length).toFixed(1) : '—';
+        const best = validTurns.length ? Math.max(...validTurns.map(t=>t.total)) : 0;
+        const busts = hist.filter(t=>t.bust).length;
+        const col = colors[i % colors.length];
+        statsHtml += `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+            <span style="font-weight:700;color:${col}">${name}</span>
+            <span style="font-size:0.8rem;color:var(--muted)">Avg <span style="color:${col};font-weight:700">${avg3}</span> · Best <span style="color:${col};font-weight:700">${best}</span> · Busts <span style="color:${col};font-weight:700">${busts}</span></span>
+        </div>`;
+    });
+    document.getElementById('gameover-stats').innerHTML = statsHtml;
+
+    modal.classList.add('open');
+}
+
+function hideGameOverModal() {
+    document.getElementById('gameover-modal').classList.remove('open');
+}
+
+function quickRematch() {
+    hideGameOverModal();
+    // Reload last game's settings
+    const last = games[0];
+    if (!last) return showScreen('home-screen');
+    activeGame = {
+        id: Date.now(),
+        date: new Date().toISOString(),
+        startingScore: last.startingScore,
+        doubleOut: last.doubleOut,
+        legsToWin: last.legsToWin || 1,
+        playerOrder: [...last.playerOrder],
+        playerScores: {},
+        currentPlayerIndex: 0,
+        isOver: false,
+        winner: null,
+        legs: {}
+    };
+    last.playerOrder.forEach(name => {
+        activeGame.playerScores[name] = { remaining: last.startingScore, history: [] };
+        activeGame.legs[name] = 0;
+    });
+    saveActiveGame();
+    showScreen('game-screen');
+    renderGameScreen();
+    showToast('⚡ Rematch!');
+}
+
+// =====================
+// CLEAR DATA
+// =====================
+function exportJSON() {
+    const data = { profiles, games, exported: new Date().toISOString(), version: 1 };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `darts-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('💾 Backup saved!');
+}
+
+async function importJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (!confirm(`Restore from ${file.name}? This will REPLACE all current data.`)) return;
+    try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!data.profiles || !data.games) return showToast('Invalid backup file!');
+        profiles = data.profiles;
+        games = data.games;
+        await saveProfiles();
+        await saveGames();
+        renderProfilesList();
+        renderHistoryList();
+        showToast(`✅ Restored ${games.length} games`);
+    } catch(e) {
+        showToast('❌ Could not read file');
+    }
+    event.target.value = '';
+}
+
+async function clearAllData() {
+    if (!confirm("⚠️ Clear ALL data?\n\nThis will delete all games, history and profiles.\nThis cannot be undone.")) return;
+    if (!confirm("Are you sure? All your game history will be gone permanently.")) return;
+    await dbDelete('profiles');
+    await dbDelete('games');
+    await dbDelete('activeGame');
+    profiles = [];
+    games = [];
+    activeGame = null;
+    renderProfilesList();
+    renderHistoryList();
+    updateActiveGameBanner();
+    showToast('✅ All data cleared');
+    showScreen('home-screen');
+}
+
+// =====================
+// INIT
+// =====================
+window.onload = async function() {
+    // Register service worker for PWA / offline
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(e => console.warn('SW:', e));
+    }
+
+    // Open IndexedDB then load everything
+    try {
+        await openDB();
+    } catch(e) {
+        console.warn('IndexedDB unavailable, app may not persist data', e);
+    }
+
+    await loadData();
+    // Backfill legs on old games that don't have it
+    games.forEach(g => {
+        if (!g.legs) g.legs = {};
+        if (!g.legsToWin) g.legsToWin = 1;
+        g.playerOrder.forEach(n => { if (g.legs[n] === undefined) g.legs[n] = 0; });
+    });
+    showScreen('home-screen');
+    updateActiveGameBanner();
+
+    // Seed demo players on first launch
+    if (!profiles.length) {
+        profiles = [{ name: "Alex" }, { name: "Jordan" }, { name: "Sam" }];
+        await saveProfiles();
+        renderProfilesList();
+    }
+};
+</script>
+</body>
+</html>
